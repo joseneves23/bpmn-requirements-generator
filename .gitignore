@@ -1,0 +1,42 @@
+# Ignorar as pastas de saída
+/outputs/
+/uploads/
+
+# Ignorar arquivos temporários de editores e IDEs
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Ignorar arquivos do Python compilados
+*.pyc
+*.pyo
+__pycache__
+
+# Ignorar arquivos de log
+*.log
+
+# Ignorar arquivos de banco de dados SQLite, se houver
+*.sqlite3
+
+# Ignorar o arquivo de ambiente virtual do Python, se for o caso
+venv/
+.env
+
+# Ignorar arquivos do Docker
+*.env
+docker-compose.override.yml
+
+# Ignorar arquivos de sistema do Windows
+Thumbs.db
+Desktop.ini
+
+# Ignorar arquivos de sistema do macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Ignorar arquivos de cache do Node.js (se aplicável)
+/node_modules/
+/npm-debug.log*
+/yarn-error.log

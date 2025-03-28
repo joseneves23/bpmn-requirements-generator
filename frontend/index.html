@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BPMN to Excel Converter</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>BPMN Requirements Extractor</h1>
+        <div id="dropZone" class="file-upload">
+            <input type="file" id="fileInput" accept=".bpmn" multiple>
+            <div class="file-upload-content">
+                <label for="fileInput" class="file-label">Select BPMN files</label>
+                <p>or drop BPMN files here</p>
+                <div id="fileName"></div>
+            </div>
+        </div>
+        <button id="uploadBtn" class="upload-btn" style="display:none;">Upload Files</button>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
