@@ -1,8 +1,11 @@
 from flask import Flask, request, send_file, jsonify
+import pandas as pd
 import os
 import mimetypes
 from flask_cors import CORS
 from bpmn_requirement_generator import process_multiple_bpmn_files
+import zipfile
+import io
 
 app = Flask(__name__)
 CORS(app)
@@ -25,7 +28,7 @@ def upload_files():
     if len(files) == 0:
         return jsonify({"error": "No selected files"}), 400
 
-    # Verificar se todos os arquivos são .bpmn
+    # Verificar se todos os arquivos são .bpmn 
     if not all(file.filename.endswith('.bpmn') for file in files):
         return jsonify({"error": "All files must be .bpmn files"}), 400
 
@@ -37,14 +40,41 @@ def upload_files():
         file_paths.append(file_path)
 
     # Chamar a função para processar os arquivos e gerar o Excel
-    excel_path = process_multiple_bpmn_files(file_paths, OUTPUT_FOLDER)
-    
-    if not excel_path:
-        return jsonify({"error": "Failed to process the BPMN files"}), 500
+    # Processa os ficheiros e devolve os 3 Excels
+    output_paths = process_multiple_bpmn_files(file_paths, OUTPUT_FOLDER)
 
-    # Retornar o arquivo com o nome correto
-    filename = os.path.basename(excel_path)
-    return send_file(excel_path, as_attachment=True, download_name=filename)
+    print(f"[LOG] Caminhos retornados pela função: {output_paths}", flush=True)
+
+    if not output_paths or not all(os.path.exists(p) for p in output_paths):
+        print("[ERROR] Um ou mais ficheiros Excel não foram gerados corretamente.", flush=True)
+        return jsonify({"error": "Failed to process BPMN files"}), 500
+
+    #Criar ZIP no disco para teste
+    import datetime
+    timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+    zip_filename = f"requirements_bundle_{timestamp}.zip"
+    zip_path = os.path.join(OUTPUT_FOLDER, zip_filename)
+
+    with zipfile.ZipFile(zip_path, 'w') as zip_file_disk:
+        for path in output_paths:
+            zip_file_disk.write(path, arcname=os.path.basename(path))
+
+    print(f"[LOG] ZIP criado em disco: {zip_path}", flush=True)
+
+    #Criar ZIP em memória para enviar via HTTP
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, 'w') as zip_file_mem:
+        for path in output_paths:
+            zip_file_mem.write(path, arcname=os.path.basename(path))
+
+    zip_buffer.seek(0)
+
+    return send_file(
+        zip_buffer,
+        mimetype='application/zip',
+        as_attachment=True,
+        download_name='requirements_bundle.zip'
+    )
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000)
+    app.run(host='0.0.0.0', port=5000, debug=True)
