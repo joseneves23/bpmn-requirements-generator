@@ -30,8 +30,10 @@ def extract_all_activities_info(file_path):
             # Find the participant name by performer ID
             participant = root.find(
                 f".//bpmn:resource[@id='{performer_id}']", namespace)
-            participant_name = participant.get(
-                'name') if participant is not None else "Unknown"
+            #participant_name = participant.get(
+            #    'name') if participant is not None else "Unknown"
+            participant_name = participant.get('name', 'Unknown').strip().lower()
+
 
             # Extract the data input/output association
             data_input_objects = []
