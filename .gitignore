@@ -1,6 +1,6 @@
 # Ignorar as pastas de saída
-/backend/output/*
-/backend/upload/*
+/backend/outputs/*
+/backend/uploads/*
 
 # Ignorar arquivos temporários de editores e IDEs
 .vscode/
