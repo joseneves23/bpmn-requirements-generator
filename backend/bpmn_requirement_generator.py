@@ -30,10 +30,7 @@ def extract_all_activities_info(file_path):
             # Find the participant name by performer ID
             participant = root.find(
                 f".//bpmn:resource[@id='{performer_id}']", namespace)
-            #participant_name = participant.get(
-            #    'name') if participant is not None else "Unknown"
             participant_name = participant.get('name', 'Unknown').strip().lower()
-
 
             # Extract the data input/output association
             data_input_objects = []
@@ -91,7 +88,7 @@ def extract_all_activities_info(file_path):
     return activities_info
 
 
-def find_similar_requirements(requirements, threshold=0.87):
+def find_similar_requirements(requirements, threshold=0.75):
     similar_pairs = []
     nlp_docs = [(req['id'], req, nlp(req['action_name'])) for req in requirements]
 
@@ -113,12 +110,36 @@ def find_similar_requirements(requirements, threshold=0.87):
 
     return similar_pairs
 
+
+def format_excel_file(file_path):
+    """Função auxiliar para formatar ficheiros Excel"""
+    wb = load_workbook(file_path)
+    ws = wb.active
+    
+    # Ajustar largura das colunas
+    for column in ws.columns:
+        max_length = 0
+        column_letter = column[0].column_letter
+        for cell in column:
+            if cell.value:
+                max_length = max(max_length, len(str(cell.value)))
+        ws.column_dimensions[column_letter].width = max_length + 2
+    
+    # Aplicar negrito ao cabeçalho
+    bold_font = Font(bold=True)
+    for cell in ws[1]:  # Primeira linha (cabeçalho)
+        cell.font = bold_font
+    
+    wb.save(file_path)
+
+
 def process_multiple_bpmn_files(file_paths, output_folder):
     try:
         all_requirements = []
-        seen_requirements = set()
         requirement_idx = 1
+        timestamp = pd.Timestamp.now().strftime('%Y%m%d_%H%M')
 
+        # Processar todos os ficheiros BPMN
         for file_path in file_paths:
             activities_info = extract_all_activities_info(file_path)
             model_name = os.path.splitext(os.path.basename(file_path))[0]
@@ -162,68 +183,79 @@ def process_multiple_bpmn_files(file_paths, output_folder):
                     })
                     requirement_idx += 1
 
-        # Criar DataFrame com todos os requisitos (inclui duplicados)
-        df_all = pd.DataFrame(all_requirements)
-        df_all = df_all.rename(columns={'id': 'Requirement Number', 'text': 'Requirement Description'})
-        df_all = df_all[['Requirement Number', 'Requirement Description']]
-
-        # Detectar duplicados pela similaridade
-        duplicates = find_similar_requirements(all_requirements)
-
-        # Construir um set com todos os IDs duplicados (segunda parte dos pares)
-        duplicate_ids = set()
-        for id1, id2, _ in duplicates:
-            duplicate_ids.add(id2)  # opcionalmente id1 também, dependendo do critério
-
-        # Agora, manter apenas os requisitos cujo ID não está nos duplicados
-        unique_requirements = []
-        for req in all_requirements:
-            if req['id'] not in duplicate_ids:
-                unique_requirements.append((req['id'], req['text']))
-
-        df_unique = pd.DataFrame(unique_requirements, columns=['Requirement Number', 'Requirement Description'])
-
-        # Criar DataFrame dos duplicados encontrados
-        df_duplicates = pd.DataFrame(duplicates, columns=["Requirement 1", "Requirement 2", "Similarity"])
-
-        timestamp = pd.Timestamp.now().strftime('%Y%m%d_%H%M')
-
+        # Verificar se é apenas 1 ficheiro
         if len(file_paths) == 1:
+            # Para 1 ficheiro: não fazer comparações, retornar apenas um Excel
             model_name = os.path.splitext(os.path.basename(file_paths[0]))[0]
-            base_filename = f"requirements_{model_name}_{timestamp}"
+            base_filename = f"requirements_{model_name}_{timestamp}.xlsx"
+            excel_file = os.path.join(output_folder, base_filename)
+            
+            # Criar DataFrame com todos os requisitos
+            df = pd.DataFrame(all_requirements)
+            df = df.rename(columns={'id': 'Requirement Number', 'text': 'Requirement Description'})
+            df = df[['Requirement Number', 'Requirement Description']]
+            
+            # Salvar ficheiro Excel
+            df.to_excel(excel_file, index=False)
+            format_excel_file(excel_file)
+            
+            print(f"[LOG] Excel gerado: {excel_file}")
+            print(f"[LOG] Total de requisitos: {len(all_requirements)}")
+            
+            return [excel_file]
+        
         else:
+            # Para múltiplos ficheiros: fazer comparações e gerar 3 ficheiros
+            
+            # Criar DataFrame com todos os requisitos (inclui duplicados)
+            df_all = pd.DataFrame(all_requirements)
+            df_all = df_all.rename(columns={'id': 'Requirement Number', 'text': 'Requirement Description'})
+            df_all = df_all[['Requirement Number', 'Requirement Description']]
+
+            # Detectar duplicados pela similaridade
+            print("[LOG] A detectar requisitos similares...")
+            duplicates = find_similar_requirements(all_requirements)
+
+            # Construir um set com todos os IDs duplicados (segunda parte dos pares)
+            duplicate_ids = set()
+            for id1, id2, _ in duplicates:
+                duplicate_ids.add(id2)
+
+            # Manter apenas os requisitos cujo ID não está nos duplicados
+            unique_requirements = []
+            for req in all_requirements:
+                if req['id'] not in duplicate_ids:
+                    unique_requirements.append((req['id'], req['text']))
+
+            df_unique = pd.DataFrame(unique_requirements, columns=['Requirement Number', 'Requirement Description'])
+
+            # Criar DataFrame dos duplicados encontrados
+            df_duplicates = pd.DataFrame(duplicates, columns=["Requirement 1", "Requirement 2", "Similarity"])
+
             base_filename = f"requirements_multiple_models_{timestamp}"
 
-        # Salvar os 3 ficheiros Excel
-        excel_all = os.path.join(output_folder, base_filename + "_all.xlsx")
-        excel_unique = os.path.join(output_folder, base_filename + "_unique.xlsx")
-        excel_duplicates = os.path.join(output_folder, base_filename + "_duplicates.xlsx")
+            # Salvar os 3 ficheiros Excel
+            excel_all = os.path.join(output_folder, base_filename + "_all.xlsx")
+            excel_unique = os.path.join(output_folder, base_filename + "_unique.xlsx")
+            excel_duplicates = os.path.join(output_folder, base_filename + "_duplicates.xlsx")
 
-        df_all.to_excel(excel_all, index=False)
-        df_unique.to_excel(excel_unique, index=False)
-        df_duplicates.to_excel(excel_duplicates, index=False)
+            df_all.to_excel(excel_all, index=False)
+            df_unique.to_excel(excel_unique, index=False)
+            df_duplicates.to_excel(excel_duplicates, index=False)
 
-        print(f"[LOG] Excel gerado: {excel_all}")
-        print(f"[LOG] Excel gerado: {excel_unique}")
-        print(f"[LOG] Excel gerado: {excel_duplicates}")
+            # Formatar todos os ficheiros
+            format_excel_file(excel_all)
+            format_excel_file(excel_unique)
+            format_excel_file(excel_duplicates)
 
-        # Ajustar formatação para os ficheiros com pandas excel writer e openpyxl
-        for path in [excel_all, excel_unique]:
-            wb = load_workbook(path)
-            ws = wb.active
-            for column in ws.columns:
-                max_length = 0
-                column_letter = column[0].column_letter
-                for cell in column:
-                    if cell.value:
-                        max_length = max(max_length, len(str(cell.value)))
-                ws.column_dimensions[column_letter].width = max_length + 2
-            bold_font = Font(bold=True)
-            for cell in ws['A']:
-                cell.font = bold_font
-            wb.save(path)
+            print(f"[LOG] Excel gerado: {excel_all}")
+            print(f"[LOG] Excel gerado: {excel_unique}")
+            print(f"[LOG] Excel gerado: {excel_duplicates}")
+            print(f"[LOG] Total de requisitos: {len(all_requirements)}")
+            print(f"[LOG] Requisitos únicos: {len(unique_requirements)}")
+            print(f"[LOG] Pares similares encontrados: {len(duplicates)}")
 
-        return [excel_all, excel_unique, excel_duplicates]
+            return [excel_all, excel_unique, excel_duplicates]
 
     except Exception as e:
         print(f"Error processing BPMN files: {e}")
