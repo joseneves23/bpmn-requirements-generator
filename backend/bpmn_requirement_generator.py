@@ -88,7 +88,7 @@ def extract_all_activities_info(file_path):
     return activities_info
 
 
-def find_similar_requirements(requirements, threshold=0.75):
+def find_similar_requirements(requirements, threshold=0.8):
     similar_pairs = []
     nlp_docs = [(req['id'], req, nlp(req['action_name'])) for req in requirements]
 
