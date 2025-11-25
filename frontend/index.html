@@ -4,22 +4,99 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BPMN to Excel Converter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
+<script src="script.js"></script>
 <body>
-    <div class="container">
-        <h1>BPMN Requirements Extractor</h1>
-        <div id="dropZone" class="file-upload">
-            <input type="file" id="fileInput" accept=".bpmn" multiple>
-            <div class="file-upload-content">
-                <label for="fileInput" class="file-label">Select BPMN files</label>
-                <p>or drop BPMN files here</p>
-                <div id="fileName"></div>
-            </div>
+    <div class="main-container">
+        <header class="header">
+        <div class="header-content">
+            <h1 class="title">BPMN Requirements Extractor</h1>
+            <p class="subtitle">Automated extraction of functional requirements from BPMN models</p>
+            <div class="course-info" style="display: inline-flex; align-items: center; gap: 8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+            <path fill="currentColor" d="M11.768 3.496a4.25 4.25 0 0 1 4.464 0l9.912 6.116a.75.75 0 0 1 .017 1.266l-9.835 6.43a4.25 4.25 0 0 1-4.652 0L3 11.638v6.113a.75.75 0 0 1-1.5 0V10.5q0-.065.01-.125a.75.75 0 0 1 .346-.763zM6 15.39l4.853 3.173a5.75 5.75 0 0 0 6.294 0L22 15.391v4.859c0 .299-.162.479-.353.666c-.095.092-.231.22-.409.372a11.3 11.3 0 0 1-1.54 1.105C18.366 23.193 16.421 24 14 24c-2.42 0-4.366-.807-5.698-1.607a11.3 11.3 0 0 1-1.54-1.105a9 9 0 0 1-.41-.372c-.19-.187-.352-.367-.352-.666z" />
+            </svg>
+            <span>Proj IV - Academic Project</span>
         </div>
-        <button id="uploadBtn" class="upload-btn" style="display:none;">Upload Files</button>
-    </div>
+        </div>
+    </header>
 
-    <script src="script.js"></script>
+        <main class="content">
+            <p class="description">
+                Upload your BPMN files to automatically generate functional requirements in Excel format. 
+                The system supports single or multiple file processing with duplicate detection.
+            </p>
+
+            <div class="features">
+                <div class="feature">
+                    <svg class="feature-icon" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                    </svg>
+                    <div class="feature-title">Multi-file Support</div>
+                    <div class="feature-desc">Upload single or multiple BPMN files</div>
+                </div>
+                <div class="feature">
+                    <svg class="feature-icon" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    <div class="feature-title">Smart Processing</div>
+                    <div class="feature-desc">Automatic duplicate detection</div>
+                </div>
+                <div class="feature">
+                    <svg class="feature-icon" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    <div class="feature-title">Excel Output</div>
+                    <div class="feature-desc">Professional formatted reports</div>
+                </div>
+            </div>
+
+            <div class="upload-section">
+                <div id="dropZone" class="drop-zone">
+                    <input type="file" id="fileInput" class="file-input" accept=".bpmn" multiple>
+                    <div class="drop-zone-content">
+                        <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                        <div class="upload-text">Select BPMN files</div>
+                        <div class="upload-subtext">or drag and drop files here</div>
+                    </div>
+                </div>
+
+                <div id="fileInfo" class="file-info">
+                    <svg class="file-info-icon" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    <div id="fileDetails" class="file-details"></div>
+                </div>
+
+                <div id="errorMessage" class="error-message">
+                    <svg style="width: 20px; height: 20px;" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    <span id="errorText"></span>
+                </div>
+
+                <button id="uploadBtn" class="upload-button">
+                    <div class="loading-spinner" id="loadingSpinner"></div>
+                    <span id="buttonText">Process Files</span>
+                </button>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="authors">
+                <div class="authors-title">Project Authors</div>
+                <div class="authors-list">João Delgado • José Neves</div>
+            </div>
+            <div class="academic-info">
+                Academic Project • Proj IV • 2025
+            </div>
+        </footer>
+    </div>
 </body>
 </html>

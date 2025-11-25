@@ -1,30 +1,17 @@
 document.addEventListener('DOMContentLoaded', () => {
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
-    const fileNameDisplay = document.getElementById('fileName');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileDetails = document.getElementById('fileDetails');
     const uploadBtn = document.getElementById('uploadBtn');
-    
-    // Function to generate a filename with timestamp
-    function generateFileName(isSingleFile = false) {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const errorMessage = document.getElementById('errorMessage');
+    const errorText = document.getElementById('errorText');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const buttonText = document.getElementById('buttonText');
 
-    // Corrigir para usar fileInput.files
-    if (isSingleFile && fileInput.files.length === 1) {
-        const baseName = fileInput.files[0].name.replace(/\.[^/.]+$/, '');
-        return `requirements_${baseName}_${year}${month}${day}_${hours}${minutes}.xlsx`;
-    }
-
-    return `requirements_multiple_models_${year}${month}${day}_${hours}${minutes}.xlsx`;
-}
-
-    // Função para abrir seletor de arquivo quando clicar na zona
+    // Event listeners
     dropZone.addEventListener('click', (e) => {
-        if (e.target === dropZone) {
+        if (e.target === dropZone || e.target.closest('.drop-zone-content')) {
             fileInput.click();
         }
     });
@@ -72,43 +59,86 @@ document.addEventListener('DOMContentLoaded', () => {
         handleFiles({ target: { files: files } });
     }
 
+    function showError(message) {
+        errorText.textContent = message;
+        errorMessage.classList.add('show');
+        setTimeout(() => {
+            errorMessage.classList.remove('show');
+        }, 5000);
+    }
+
     function handleFiles(event) {
         const files = event.target.files;
         
+        // Hide previous error
+        errorMessage.classList.remove('show');
+
         if (files.length > 0) {
-            // Verificar se todos os arquivos são .bpmn
-            const allBpmnFiles = Array.from(files).every(file => file.name.endsWith('.bpmn'));
-            
+            // Verify all files are .bpmn
+            const allBpmnFiles = Array.from(files).every(file => 
+                file.name.toLowerCase().endsWith('.bpmn')
+            );
+
             if (allBpmnFiles) {
-                // Adiciona detalhes dos arquivos
-                const fileNames = Array.from(files).map(file => file.name).join(', ');
                 const totalSize = Array.from(files).reduce((acc, file) => acc + file.size, 0);
+                const sizeInKB = (totalSize / 1024).toFixed(2);
                 
-                fileNameDisplay.textContent = `${files.length} BPMN files (${(totalSize / 1024).toFixed(2)} KB)`;
-                fileNameDisplay.classList.add('file-selected');
-                uploadBtn.style.display = 'inline-block';
+                let fileText;
+                if (files.length === 1) {
+                    fileText = `${files[0].name} (${sizeInKB} KB)`;
+                } else {
+                    fileText = `${files.length} BPMN files selected (${sizeInKB} KB total)`;
+                }
                 
-                // Crucial change: Set the files in the file input
-                fileInput.files = files;
+                fileDetails.textContent = fileText;
+                fileInfo.classList.add('show');
+                uploadBtn.classList.add('show');
+
+                // Update file input
+                try {
+                    fileInput.files = files;
+                } catch (e) {
+                    // Fallback for browsers that don't allow setting files
+                    console.warn('Cannot set files on input:', e);
+                }
             } else {
-                fileNameDisplay.textContent = 'Please select only .bpmn files';
-                fileNameDisplay.classList.remove('file-selected');
-                uploadBtn.style.display = 'none';
+                showError('Please select only .bpmn files');
+                resetUI();
             }
+        } else {
+            resetUI();
+        }
+    }
+
+    function resetUI() {
+        fileInfo.classList.remove('show');
+        uploadBtn.classList.remove('show');
+        fileInput.value = '';
+    }
+
+    function setLoading(loading) {
+        if (loading) {
+            loadingSpinner.style.display = 'inline-block';
+            buttonText.textContent = 'Processing...';
+            uploadBtn.disabled = true;
+        } else {
+            loadingSpinner.style.display = 'none';
+            buttonText.textContent = 'Process Files';
+            uploadBtn.disabled = false;
         }
     }
 
     function uploadFiles() {
         const files = fileInput.files;
-        
+
         if (!files || files.length === 0) {
-            alert('Please select files to upload');
+            showError('Please select files to upload');
             return;
         }
 
+        setLoading(true);
         const formData = new FormData();
-        
-        // Append multiple files
+
         for (let i = 0; i < files.length; i++) {
             formData.append('files', files[i]);
         }
@@ -119,31 +149,47 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .then(response => {
             if (!response.ok) {
-                throw new Error('Upload failed');
+                throw new Error(`Upload failed: ${response.status} ${response.statusText}`);
             }
-            return response.blob();
+            
+            // Get filename from Content-Disposition header
+            const disposition = response.headers.get('Content-Disposition');
+            let filename = 'requirements_bundle.zip';
+
+            if (disposition && disposition.indexOf('attachment') !== -1) {
+                const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+                const matches = filenameRegex.exec(disposition);
+                if (matches != null && matches[1]) {
+                    filename = matches[1].replace(/['"]/g, '');
+                }
+            }
+
+            return response.blob().then(blob => ({ blob, filename }));
         })
-        .then(blob => {
-            // Create a link element and trigger download
+        .then(({ blob, filename }) => {
+            // Create download link
             const downloadLink = document.createElement('a');
-            const suggestedFileName = generateFileName(files.length === 1);
             downloadLink.href = window.URL.createObjectURL(blob);
-            downloadLink.download = suggestedFileName;
+            downloadLink.download = filename;
             document.body.appendChild(downloadLink);
             downloadLink.click();
             document.body.removeChild(downloadLink);
 
-            // Reset display
-            fileNameDisplay.textContent = '';
-            uploadBtn.style.display = 'none';
-            fileInput.value = ''; // Clear the file input
+            // Reset UI
+            resetUI();
+            
+            // Show success feedback
+            buttonText.textContent = 'Download Complete!';
+            setTimeout(() => {
+                buttonText.textContent = 'Process Files';
+            }, 3000);
         })
         .catch(error => {
             console.error('Error:', error);
-            alert('Upload failed: ' + error.message);
+            showError(error.message || 'Upload failed. Please try again.');
+        })
+        .finally(() => {
+            setLoading(false);
         });
     }
-
-    // Attach uploadFiles function to window for onclick
-    window.uploadFiles = uploadFiles;
 });
